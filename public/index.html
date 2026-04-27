@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paw-some Pet House</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #ff6b6b; --secondary: #4ecdc4; }
+        
+        body { margin: 0; font-family: 'Poppins', sans-serif; overflow-x: hidden; }
+
+        /* --- VIDEO BACKGROUND --- */
+        #bg-video {
+            position: fixed;
+            right: 0;
+            bottom: 0;
+            min-width: 100%;
+            min-height: 100%;
+            z-index: -2;
+            object-fit: cover;
+            filter: brightness(0.7); /* Dims video slightly for readability */
+        }
+
+        /* Overlay for extra contrast */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: -1;
+        }
+
+        /* --- GLASS CONTAINER --- */
+        .container { 
+            max-width: 700px; 
+            margin: 50px auto; 
+            background: rgba(255, 255, 255, 0.85); /* Semi-transparent */
+            backdrop-filter: blur(10px); /* Modern blur effect */
+            padding: 2.5rem; 
+            border-radius: 20px; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2); 
+        }
+
+        h1 { color: var(--primary); text-align: center; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #555; margin-bottom: 30px; font-weight: bold; }
+        
+        /* Form & Cards */
+        .input-group { display: grid; grid-template-columns: 1fr 1fr 100px; gap: 10px; margin-bottom: 15px; }
+        input { padding: 12px; border: 1px solid #ddd; border-radius: 10px; outline: none; }
+        button { 
+            width: 100%; padding: 12px; background: var(--primary); color: white; 
+            border: none; border-radius: 10px; cursor: pointer; font-weight: bold; 
+        }
+        .dog-card { 
+            background: white; border-radius: 12px; padding: 15px; 
+            margin-top: 15px; display: flex; align-items: center; justify-content: space-between;
+            border-left: 5px solid var(--secondary);
+        }
+        .dog-avatar { font-size: 1.5rem; margin-right: 15px; color: var(--primary); }
+        .error-msg { color: #d63031; background: #ffeded; padding: 10px; border-radius: 5px; margin-bottom: 15px; display: none; text-align: center; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+    <video autoplay muted loop playsinline id="bg-video">
+        <source src="https://assets.mixkit.co/videos/preview/mixkit-dog-running-on-the-grass-in-a-park-1555-large.mp4" type="video/mp4">
+        Your browser does not support HTML5 video.
+    </video>
+    
+    <div class="overlay"></div>
+
+    <div class="container">
+        <h1><i class="fas fa-paw"></i> Paw-some Pet House</h1>
+        <p class="subtitle">Premier Dog Boarding Management</p>
+        
+        <div id="errorBox" class="error-msg">Please enter valid name/breed and a positive age!</div>
+
+        <div class="input-group">
+            <input type="text" id="dogName" placeholder="Dog Name">
+            <input type="text" id="dogBreed" placeholder="Breed">
+            <input type="number" id="dogAge" placeholder="Age">
+        </div>
+        <button onclick="addDog()"><i class="fas fa-plus"></i> Register Dog</button>
+
+        <div id="dogList"></div>
+    </div>
+
+    <script>
+        async function fetchDogs() {
+            const res = await fetch('/api/dogs');
+            const dogs = await res.json();
+            const list = document.getElementById('dogList');
+            list.innerHTML = '';
+            dogs.forEach(dog => {
+                list.innerHTML += `
+                    <div class="dog-card">
+                        <div style="display:flex; align-items:center;">
+                            <div class="dog-avatar"><i class="fas fa-dog"></i></div>
+                            <div>
+                                <strong>${dog.name}</strong><br>
+                                <small>${dog.breed}</small>
+                            </div>
+                        </div>
+                        <span style="font-weight:bold; color:var(--secondary)">${dog.age} Years</span>
+                    </div>`;
+            });
+        }
+
+        async function addDog() {
+            const name = document.getElementById('dogName').value.trim();
+            const breed = document.getElementById('dogBreed').value.trim();
+            const age = document.getElementById('dogAge').value;
+            const err = document.getElementById('errorBox');
+
+            if(!name || !breed || !age || age <= 0) {
+                err.style.display = 'block';
+                return;
+            }
+            err.style.display = 'none';
+
+            await fetch('/api/dogs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, breed, age })
+            });
+
+            document.querySelectorAll('input').forEach(i => i.value = '');
+            fetchDogs();
+        }
+        fetchDogs();
+    </script>
+</body>
+</html>
